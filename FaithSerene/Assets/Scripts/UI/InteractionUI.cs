@@ -5,7 +5,7 @@ using FaithSerene.World;
 
 namespace FaithSerene.UI
 {
-    public class InteractionPromptUI : MonoBehaviour
+    public class InteractionUI : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private PlayerInteractor playerInteractor;
