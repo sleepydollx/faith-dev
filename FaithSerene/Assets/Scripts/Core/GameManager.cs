@@ -99,5 +99,33 @@ public void TogglePause()
             }
         } 
 
+        public void SetPaused(bool paused)
+        {
+            if (paused && CurrentState == GameState.Playing)
+            {
+                Set.State(GameState.Paused);
+            }
+            else if (!paused && CurrentState == GameState.Paused)
+            {
+                SetState(GameState.Playing);
+            }
+        }
+
+        public void EndGame()
+        {
+            SetState(GameState.Ended);
+            
+        }
+
+        public void SetState(GameState newState, bool forceNotify = false)
+        {
+            if (!forceNotify && newState == CurrentState) return;
+
+            GameState previousState = CurrentState; 
+            CurrentState = newState; 
+
+            Time.timeScale = CurrentState == GameState.Paused ? 0f : 1f;
+        }
+
     }
 }
