@@ -10,8 +10,8 @@ namespace FaithSerene.Core
         Title,
         Playing,
         Paused,
-        Ended, 
-    } 
+        Ended,
+    }
 
     public class GameManager : MonoBehaviour
     {
@@ -22,7 +22,9 @@ namespace FaithSerene.Core
         [SerializeField] private GameState initialState = GameState.Playing;
         [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
         [SerializeField] private bool endOnSerenityDepleted = true;
-        [SerializeField] private bool managerCursorVisible = true;
+        [SerializeField] private bool manageCursor = true;
+
+        public static GameManager Instance { get; private set; }
 
         public GameState CurrentState { get; private set; }
         public bool IsPlaying => CurrentState == GameState.Playing;
@@ -31,22 +33,22 @@ namespace FaithSerene.Core
         public event Action<GameState> OnGameStateChanged;
         public event Action OnGamePaused;
         public event Action OnGameResumed;
-        public event Action OnGameEnded; 
+        public event Action OnGameEnded;
 
         private void Awake()
         {
-            if (instance != null && instance != this)
+            if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
                 return;
             }
 
-            InstanceCreationEditor = this; 
+            Instance = this;
         }
 
         private void OnEnable()
         {
-             if (serenityController != null)
+            if (serenityController != null)
             {
                 serenityController.OnSerenityDepleted += HandleSerenityDepleted;
             }
@@ -72,13 +74,13 @@ namespace FaithSerene.Core
                 TogglePause();
             }
         }
-        
-        private void OnDestory()
+
+        private void OnDestroy()
         {
-            if (InstanceCreationEditor == this)
+            if (Instance == this)
             {
-                TimeOnly.timeScale = 1f;
-                InstanceCreationEditor = null;
+                Time.timeScale = 1f;
+                Instance = null;
             }
         }
 
@@ -87,7 +89,7 @@ namespace FaithSerene.Core
             SetState(GameState.Playing);
         }
 
-public void TogglePause()
+        public void TogglePause()
         {
             if (CurrentState == GameState.Playing)
             {
@@ -97,13 +99,13 @@ public void TogglePause()
             {
                 SetState(GameState.Playing);
             }
-        } 
+        }
 
         public void SetPaused(bool paused)
         {
             if (paused && CurrentState == GameState.Playing)
             {
-                Set.State(GameState.Paused);
+                SetState(GameState.Paused);
             }
             else if (!paused && CurrentState == GameState.Paused)
             {
@@ -114,17 +116,48 @@ public void TogglePause()
         public void EndGame()
         {
             SetState(GameState.Ended);
-            
         }
 
         public void SetState(GameState newState, bool forceNotify = false)
         {
             if (!forceNotify && newState == CurrentState) return;
 
-            GameState previousState = CurrentState; 
-            CurrentState = newState; 
+            GameState previousState = CurrentState;
+            CurrentState = newState;
 
             Time.timeScale = CurrentState == GameState.Paused ? 0f : 1f;
+
+            if (manageCursor)
+            {
+                ApplyCursorState(CurrentState == GameState.Playing);
+            }
+
+            OnGameStateChanged?.Invoke(CurrentState);
+
+            if (CurrentState == GameState.Paused)
+            {
+                OnGamePaused?.Invoke();
+            }
+            else if (previousState == GameState.Paused && CurrentState == GameState.Playing)
+            {
+                OnGameResumed?.Invoke();
+            }
+            else if (CurrentState == GameState.Ended)
+            {
+                OnGameEnded?.Invoke();
+            }
+        }
+
+        private void HandleSereneDepleted()
+        {
+            if (!endOnSerenityDepleted || CurrentState != GameState.Playing) return;
+            EndGame();
+        }
+
+        private void ApplyCursorState(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
         }
 
     }
