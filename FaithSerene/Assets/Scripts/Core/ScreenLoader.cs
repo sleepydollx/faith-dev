@@ -2,6 +2,8 @@ using Systems;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.ComponentModel;
+using System.Diagnostics;
 
 namespace FaithSerene.Core
 {
@@ -60,8 +62,30 @@ namespace FaithSerene.Core
 
             if (minimumLoadDelay > 0f)
             {
-                
+                yield return new WaitForSecondRealtime(minimumLoadDelay);
             }
+
+            AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
+            if (operation == null)
+            {
+                Debug.LogWarning($"[SceneLoader] Scene '{sceneName}' could not be loaded. Check the project's scene list");
+                IsLoading = false;
+                yield break;
+            }
+
+            while (!operation.isDone)
+            {
+                float progress = MathF.Clamp01(operation.progress / 0.9f);
+                OnLoadProgress?.Invoke(progress);
+                yield return null;
+            }
+
+            OnLoadProgress?.Invoke(1f);
+            IsLoading = false;
+            OnLoadFinished?.Invoke(sceneName);
+         
+
+        
         }
     }
 }
