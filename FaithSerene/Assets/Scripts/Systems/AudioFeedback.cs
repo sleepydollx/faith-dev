@@ -21,6 +21,47 @@ namespace FaithSerene.Systems
 
         [Header("Smoothing")]
         [SerializeField] private float transitionSpeed = 2.5f;
+
+        private float targetNormalized = 1f;
+        private float currentNormalized = 1f;
+
+        private void OnEnable()
+        {
+            if (serenityController != null)
+            {
+                serenityController.OnSerenityChanged += HandleSerenityChanged;
+            }
+        }
+
+        private void Start()
+        {
+            if (serenityController != null)
+            {
+                targetNormalized = serenityController.NormalizedSerenity;
+                currentNormalized = targetNormalized;
+                ApplyAudio(currentNormalized);
+            }
+        }
+
+        private void Update()
+        {
+            if (MathF.Approximately(currentNormalized, targetNormalized)) return;
+
+            currentNormalized = MathF.MoveTowards(
+                currentNormalized,
+                targetNormalized,
+                transitionSpeed * Time.deltaTime
+            );
+
+            ApplyAudio(currentNormalized);
+        }
+
+        private void HandleSerenityChanged(float normalizedValue)
+        {
+            targetNormalized = normalizedValue
+        }
+
+        private void ApplAudio()
     }
 }
 
