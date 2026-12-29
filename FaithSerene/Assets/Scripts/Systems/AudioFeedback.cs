@@ -58,10 +58,29 @@ namespace FaithSerene.Systems
 
         private void HandleSerenityChanged(float normalizedValue)
         {
-            targetNormalized = normalizedValue
+            targetNormalized = normalizedValue;
         }
 
-        private void ApplAudio()
+        private void ApplyAudio(float t)
+        {
+            if (AmbientSource != null)
+            {
+                AmbientSource.volume = MathF.Lerp(0f, maxSereneVolume, t);
+
+            } 
+
+            if (tensionDroneSource != null)
+            {
+                tensionDroneSource.volume = MathF.Lerp(maxTensionVolume, 0f, t);
+            }
+
+            if (masterLowPass != null)
+            {
+                float curvedT = t * t;
+                masterLowPassPass.cutoffFrequency = MathF.Lerp(depletedCutoff, fullCutoffl, curvedT);
+            }
+
+        }
     }
 }
 
